@@ -1,123 +1,68 @@
+
 import React, { useEffect, useState } from "react";
-import { supabase, isSupabaseConfigured } from "../supabase.ts";
+import { supabase } from "../supabase.ts";
+
+const destinosChile = [
+  { name: "Arica", region: "Arica y Parinacota", description: "Playas y cultura ancestral." },
+  { name: "San Pedro de Atacama", region: "Antofagasta", description: "Desierto, géiseres y salares." },
+  { name: "Iquique", region: "Tarapacá", description: "Costa, historia y aventura." },
+  { name: "Bahía Inglesa", region: "Atacama", description: "Playas de aguas turquesas." },
+  { name: "Valle del Elqui", region: "Coquimbo", description: "Naturaleza y astroturismo." },
+  { name: "Valparaíso", region: "Valparaíso", description: "Arte, cultura y patrimonio." },
+  { name: "Santiago", region: "Metropolitana", description: "Gastronomía y cordillera." },
+  { name: "Rengo", region: "O'Higgins", description: "Viñedos y tradiciones rurales." },
+  { name: "Valle del Maule", region: "Maule", description: "Vinos y paisajes cordilleranos." },
+  { name: "Cobquecura", region: "Ñuble", description: "Costa y naturaleza." },
+  { name: "Lago Lanalhue", region: "Biobío", description: "Lagos y bosques." },
+  { name: "Pucón", region: "La Araucanía", description: "Volcanes y aventura." },
+  { name: "Valdivia", region: "Los Ríos", description: "Ríos y gastronomía." },
+  { name: "Puerto Varas", region: "Los Lagos", description: "Lagos y volcanes." },
+  { name: "Parque Nacional Queulat", region: "Aysén", description: "Glaciares y Patagonia." },
+  { name: "Torres del Paine", region: "Magallanes", description: "Montañas y glaciares." }
+];
 
 export default function App() {
-  const [destinos, setDestinos] = useState([]);
-  const [nombre, setNombre] = useState("");
-  const [email, setEmail] = useState("");
-  const [mensaje, setMensaje] = useState("");
-  const [estado, setEstado] = useState("");
+  const [destinos, setDestinos] = useState(destinosChile);
+  const [busqueda, setBusqueda] = useState("");
 
-  useEffect(() => {
-    async function cargarDestinos() {
-      if (!supabase) return;
-
-      const { data, error } = await supabase
-        .from("destinations")
-        .select("id, name, region, short_description, image_url")
-        .eq("published", true)
-        .order("featured", { ascending: false });
-
-      if (!error && data) setDestinos(data);
-    }
-
-    cargarDestinos();
-  }, []);
-
-  async function enviarConsulta(e) {
-    e.preventDefault();
-    setEstado("Enviando...");
-
-    if (!supabase) {
-      setEstado("La conexión con Supabase todavía no está configurada.");
-      return;
-    }
-
-    const { error } = await supabase.from("inquiries").insert({
-      name: nombre,
-      email,
-      message: mensaje
-    });
-
-    if (error) {
-      setEstado("No se pudo enviar. Intenta nuevamente.");
-    } else {
-      setEstado("¡Consulta enviada! Gracias por escribirnos.");
-      setNombre("");
-      setEmail("");
-      setMensaje("");
-    }
-  }
+  const filtrados = destinos.filter(d =>
+    `${d.name} ${d.region}`.toLowerCase().includes(busqueda.toLowerCase())
+  );
 
   return (
     <main>
       <header className="hero">
-        <p className="eyebrow">DESCUBRE CHILE DE OTRA MANERA</p>
-        <h1>Chile en Ruta</h1>
-        <p>Viajes, experiencias y destinos que merecen ser descubiertos.</p>
-        <a href="#destinos" className="button">Explorar destinos</a>
+        <p>DESCUBRE CHILE DE OTRA MANERA</p>
+        <h1>Chile en Ruta 🇨🇱</h1>
+        <p>De Arica a Punta Arenas. Miles de historias, un solo destino: Chile.</p>
+        <a href="#destinos" className="button">Explorar Chile</a>
       </header>
 
       <section className="intro">
         <h2>Hay un Chile que todavía no conoces</h2>
-        <p>
-          Te invitamos a descubrir lugares, sabores, paisajes y experiencias
-          auténticas a lo largo de nuestro país.
-        </p>
+        <p>Descubre lugares increíbles, sabores auténticos y experiencias inolvidables.</p>
       </section>
 
       <section id="destinos" className="destinations">
-        <h2>Destinos para descubrir</h2>
+        <h2>Explora Chile de norte a sur</h2>
+        <input
+          type="search"
+          placeholder="Buscar ciudad o región..."
+          value={busqueda}
+          onChange={e => setBusqueda(e.target.value)}
+        />
 
-        {destinos.length === 0 ? (
-          <p>Estamos preparando nuestros primeros destinos. ¡Pronto habrá novedades!</p>
-        ) : (
-          <div className="destination-grid">
-            {destinos.map((destino) => (
-              <article className="destination-card" key={destino.id}>
-                {destino.image_url && (
-                  <img src={destino.image_url} alt={destino.name} />
-                )}
-                <div>
-                  <h3>{destino.name}</h3>
-                  <p>{destino.region}</p>
-                  <p>{destino.short_description}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+        <div className="destination-grid">
+          {filtrados.map((d, i) => (
+            <article className="destination-card" key={i}>
+              <p>📍 {d.region}</p>
+              <h3>{d.name}</h3>
+              <p>{d.description}</p>
+            </article>
+          ))}
+        </div>
 
-      <section className="contact">
-        <h2>Conversemos</h2>
-        <p>¿Quieres conocer un destino o proponer una experiencia?</p>
-
-        <form onSubmit={enviarConsulta}>
-          <input
-            type="text"
-            placeholder="Tu nombre"
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            required
-          />
-          <input
-            type="email"
-            placeholder="Tu correo electrónico"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          <textarea
-            placeholder="Escribe tu mensaje"
-            value={mensaje}
-            onChange={(e) => setMensaje(e.target.value)}
-            required
-          />
-          <button type="submit">Enviar consulta</button>
-        </form>
-
-        {estado && <p>{estado}</p>}
+        {filtrados.length === 0 && <p>No encontramos destinos.</p>}
       </section>
 
       <footer>
